@@ -32,6 +32,11 @@ from .switch import HaSwitch
 
 _LOGGER = logging.getLogger(__name__)
 
+LOWLIGHT_BUFFER = 40
+LOWLIGHT_START_MIN = 190  # Einschaltschwelle für stehende Geräte (W)
+LOWLIGHT_STOP_MIN = 140   # Ausschaltschwelle für laufende Geräte (Hysterese, W)
+OUTPUT_MIN = 150       # Mindest-Ausgangsleistung, damit sich DC-AC lohnt (W)
+
 RANGE_MIN = 50  # minimal watts
 WEAR_DAYS = 7
 WEAR_BIAS = 0.6  # wear weight in the order score
@@ -446,11 +451,18 @@ class Distribution(EntityDevice):
             for devices, is_running in ((running, True), (standing, False)):
                 for d in devices:
                     solar_cap = max(0, int(d.solar))
-                    rated_cap = max(0, int(d.power_profile[False].power))
-                    target = min(remaining, solar_cap, rated_cap)
 
-                    # Ein stehendes Gerät nicht unterhalb der Mindestleistung starten.
-                    if not is_running and 0 < target < RANGE_MIN:
+                    # Hysterese-Prüfung auf die anliegende Solarleistung
+                    min_solar_req = LOWLIGHT_STOP_MIN if is_running else LOWLIGHT_START_MIN
+                    if solar_cap < min_solar_req:
+                        continue
+
+                    rated_cap = max(0, int(d.power_profile[False].power))
+                    
+                    target = max(0, min(remaining, solar_cap - LOWLIGHT_BUFFER, rated_cap))
+
+                    # Keine Zuweisung unterhalb der sinnvollen Mindest-Abgabeleistung
+                    if target < max(RANGE_MIN, OUTPUT_MIN):
                         continue
 
                     targets[d] = target
@@ -462,12 +474,7 @@ class Distribution(EntityDevice):
                     break
 
             for d in candidates:
-                target = targets[d]
-                if (
-                    target != d.power_setpoint
-                    or abs(d.power_actual - target) >= 3
-                ):
-                    d.power(target)
+                d.power(targets[d])
 
             return
 
