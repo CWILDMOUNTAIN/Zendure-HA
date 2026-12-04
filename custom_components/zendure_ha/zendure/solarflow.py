@@ -236,7 +236,7 @@ class ZendureSolarFlow(ZendureDevice, DistributionDevice):
             return self.power_actual
 
         # no new command while both the measured power and the last setpoint sit within of the new target
-        if not smart_charging and abs(self.power_actual - watts) < 10 and abs(self.power_setpoint - watts) < 10:
+        if abs(self.power_actual - watts) < 10 and abs(self.power_setpoint - watts) < 10:
             return self.power_actual
         if self.power_setpoint != watts:
             self.power_since = time.time()
