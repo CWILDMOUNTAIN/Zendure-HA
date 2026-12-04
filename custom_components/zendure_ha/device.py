@@ -104,11 +104,11 @@ class DistributionDevice(EntityDevice):
         self.wear = 0.0  # equivalent full cycles over the wear window, set by the distribution
         self.low_voltage = 0.0
         self.low_voltage_protect = False
-        self.low_voltage_warn = 2.9  # warning threshold, V per cell
+        self.low_voltage_warn = 2.8  # warning threshold, V per cell
         self.low_voltage_resume = 3.3  # hysteresis resume threshold, V per cell
         self.low_voltage_protect_since = 0.0
         self.low_voltage_discharge_protect = False
-        self.low_voltage_discharge_warn = 3.0
+        self.low_voltage_discharge_warn = 2.9
         self.low_voltage_discharge_resume = 3.25
 
         # power settings
